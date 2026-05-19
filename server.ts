@@ -44,7 +44,7 @@ app.post("/api/generate", async (req, res) => {
 `;
 
     const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
+      model: "gemini-2.5-flash",
       contents: content,
       config: {
         systemInstruction,
@@ -56,7 +56,17 @@ app.post("/api/generate", async (req, res) => {
     res.json({ result: text });
   } catch (error: any) {
     console.error("Gemini API Error:", error);
-    res.status(500).json({ error: "AI 處理過程中發生錯誤，請稍後再試。" });
+    
+    const status = error.status || 500;
+    let message = "伺服器正忙，請等一下再試";
+
+    if (status === 429) {
+      message = "API 請求頻率已達上限，請稍候再試。";
+    } else if (status === 401 || status === 403) {
+      message = "API 金鑰無效或權限不足，請檢查您的 .env 設定。";
+    }
+
+    res.status(status).json({ error: message });
   }
 });
 
